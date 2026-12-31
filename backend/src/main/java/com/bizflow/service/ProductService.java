@@ -5,6 +5,7 @@ import com.bizflow.entity.Product;
 import com.bizflow.exception.ResourceNotFoundException;
 import com.bizflow.repository.ActivityLogRepository;
 import com.bizflow.repository.ProductRepository;
+import com.bizflow.repository.SaleRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,11 +16,14 @@ import java.util.List;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final SaleRepository saleRepository;
     private final ActivityLogRepository activityLogRepository;
 
     public ProductService(ProductRepository productRepository,
+                          SaleRepository saleRepository,
                           ActivityLogRepository activityLogRepository) {
         this.productRepository = productRepository;
+        this.saleRepository = saleRepository;
         this.activityLogRepository = activityLogRepository;
     }
 
@@ -58,6 +62,11 @@ public class ProductService {
     @Transactional
     public void delete(Long id) {
         Product existing = findById(id);
+        if (saleRepository.existsByProductId(id)) {
+            throw new IllegalArgumentException(
+                "Cannot delete product with existing sales. " +
+                "This product is referenced by one or more orders.");
+        }
         productRepository.delete(existing);
         log("PRODUCT_DELETED", "Deleted product: " + existing.getName());
     }

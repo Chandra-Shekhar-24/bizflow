@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { login } from "../services/auth";
 
@@ -10,12 +10,12 @@ export default function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
-      login(username.trim(), password);
+      await login(username.trim(), password);
       toast.success("Welcome to BizFlow");
       navigate("/dashboard");
     } catch (err) {
@@ -40,8 +40,8 @@ export default function Login() {
             className={"input" + (error ? " error" : "")}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="demo"
             autoFocus
+            autoComplete="username"
           />
         </div>
 
@@ -52,7 +52,7 @@ export default function Login() {
             className={"input" + (error ? " error" : "")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="demo123"
+            autoComplete="current-password"
           />
         </div>
 
@@ -67,8 +67,11 @@ export default function Login() {
           {loading ? "Signing in..." : "Sign In"}
         </button>
 
-        <div className="login-hint">
-          Demo credentials: <b>demo</b> / <b>demo123</b>
+        <div style={{ textAlign: "center", marginTop: 16, fontSize: 13 }}>
+          No account?{" "}
+          <Link to="/register" style={{ color: "#2563eb", fontWeight: 600 }}>
+            Register
+          </Link>
         </div>
       </form>
     </div>

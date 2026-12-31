@@ -2,61 +2,140 @@
 
 **Turn business data into better decisions.**
 
-A full-stack business intelligence and spreadsheet management web application for small businesses. Built with React + Spring Boot + H2.
+BizFlow is a full-stack business intelligence and spreadsheet management platform for small businesses. It centralises products, inventory, sales, expenses, and business performance in one dashboard with an editable spreadsheet-style data workspace.
 
-## Problem
+---
 
-Small businesses maintain sales, stock, and expense records in separate spreadsheets. Manual updates cause calculation mistakes, duplicate data, and delayed reporting.
+## Problem Statement
 
-## Solution
+Small businesses often maintain sales, stock, and expense records in separate spreadsheets. Manual updates cause calculation mistakes, duplicate data, and delayed reporting. BizFlow solves this with a central dashboard, automatic calculations, validation, real expense tracking, JWT authentication, and an audit trail.
 
-BizFlow provides a central dashboard and data-management workspace. Users update business records, see calculated totals, identify low-stock products, and review business performance — all validated by backend business rules.
+---
 
 ## Features
 
-- **Dashboard** — Total Revenue, Expenses, Net Profit, Products, Low Stock, Sales count + monthly revenue chart + top products chart
-- **Inventory** — Add / edit / delete products, search, filter by category and stock status, low-stock warnings
-- **Sales** — Record sales with automatic total calculation and transactional stock reduction (rejects insufficient stock)
-- **Data Workspace** — Spreadsheet-style inline editable grid with validation, calculated stock value, unsaved-change tracking
-- **Activity Log** — Records product changes and sale events
-- **CSV Export** — Products and sales export
-- **Demo Authentication** — Simple login (demo / demo123)
+### Authentication
+- Real user accounts stored in PostgreSQL (`users` table)
+- Passwords hashed with BCrypt
+- JWT-based stateless authentication (HS384 signed)
+- Register new account, login, logout
+- Protected routes on frontend (axios interceptor adds `Authorization: Bearer <token>`)
+- Seeded users: `admin / admin123` (ADMIN), `staff / staff123` (STAFF)
+- 401/403 responses auto-redirect to login
+
+### Dashboard
+- KPI cards: Total Revenue, Total Expenses (real), Net Profit, Total Products, Low Stock Items, Total Sales
+- Monthly revenue bar chart (last 6 months)
+- Top-selling products pie chart
+- Revenue / Expenses / Profit breakdown chart
+- All values calculated from live database data
+
+### Inventory Management
+- Product table with ID, Name, Category, Unit Price, Stock, Reorder Level, Status
+- Add, edit, delete products (delete blocked if sales reference the product)
+- Search by name, filter by category, filter by stock status
+- Low Stock badge when `stockQuantity <= reorderLevel`
+- Bean Validation: name required, price/stock/reorder >= 0
+
+### Sales Management
+- Sales table with Order ID, Date, Product, Quantity, Unit Price, Total, Status
+- Record a sale — total auto-calculated as `quantity × unitPrice`
+- **Transactional stock reduction** with `@Transactional`
+- **Insufficient stock rejected** with clear 400 error
+- Failed sale does not partially update inventory
+
+### Expense Management
+- Real expenses table: Date, Category, Description, Amount
+- Full CRUD with validation (amount > 0, category required)
+- Category filter + search + running total badge
+- Feeds the Dashboard's Total Expenses and Net Profit KPIs
+
+### Spreadsheet-Style Data Workspace
+- Editable grid with inline cell editing for Unit Price, Stock, Reorder Level
+- Yellow highlight = unsaved changes, Red = invalid values
+- Calculated column: Stock Value = Unit Price × Stock
+- Save Changes persists via backend API
+- Reset discards unsaved edits
+- Search filter
+
+### Activity Log
+- Records: PRODUCT_CREATED, PRODUCT_UPDATED, PRODUCT_DELETED, SALE_CREATED, INVENTORY_UPDATED, EXPENSE_CREATED/UPDATED/DELETED
+- Displays action badge, description, user, timestamp
+
+### Export
+- Export products to CSV (`/api/products/export`)
+- Export sales to CSV (`/api/sales/export`)
+
+---
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 18, Vite, React Router, Recharts, Axios, react-hot-toast, lucide-react |
-| Backend | Java 17, Spring Boot 3.2, Spring Web, Spring Data JPA, Bean Validation |
-| Database | H2 (in-memory) — designed for easy PostgreSQL swap |
-| Build | Maven (backend), npm (frontend) |
+### Backend
+| Component | Technology |
+|-----------|-----------|
+| Language | Java 17 |
+| Framework | Spring Boot 3.2.5 |
+| Web | Spring Web (REST) |
+| Security | Spring Security + JWT (jjwt 0.12.6) |
+| Persistence | Spring Data JPA (Hibernate) |
+| Validation | Bean Validation (DTO-level) |
+| Database (prod) | PostgreSQL |
+| Database (tests) | H2 in-memory |
+| Build | Maven |
+
+### Frontend
+| Component | Technology |
+|-----------|-----------|
+| Framework | React 18 |
+| Build tool | Vite |
+| Routing | react-router-dom |
+| HTTP | axios (with JWT interceptor) |
+| Charts | recharts |
+| Icons | lucide-react |
+| Notifications | react-hot-toast |
+| Styling | Custom CSS (`src/index.css`) |
+
+---
 
 ## Architecture
 
 
 **Key design decisions:**
-- Business logic lives in `service` classes, not controllers
+- Business logic in `service` classes, not controllers
 - `@Transactional` on `SaleService.createSale` ensures stock check + decrement + sale insert are atomic
-- Centralized exception handling in `GlobalExceptionHandler` returns clean JSON errors (no stack traces)
+- DTOs with Bean Validation (`ProductRequest`, `SaleRequest`, `ExpenseRequest`, `AuthRequest`, `RegisterRequest`) — controllers use `@Valid`, service-layer manual checks removed
+- `GlobalExceptionHandler` returns field-level validation errors as JSON: `{"fieldErrors": {"unitPrice": "Unit price must be 0 or greater"}}`
 - Money uses `BigDecimal` (not float/double) to avoid rounding errors
+- Secrets (DB_PASSWORD, JWT_SECRET) come from environment variables / `.env` file — never committed
 
 ---
 
 ## Database Design
 
-### Product
+### Users
 | Field | Type | Notes |
 |-------|------|-------|
-| id | Long | PK, auto-generated |
-| name | String | required |
-| category | String | |
+| id | Long | PK |
+| username | String | unique, 3-50 chars |
+| email | String | unique, valid email |
+| passwordHash | String | BCrypt |
+| role | String | ADMIN / STAFF |
+| enabled | Boolean | default true |
+| createdAt | LocalDateTime | |
+
+### Products
+| Field | Type | Notes |
+|-------|------|-------|
+| id | Long | PK |
+| name | String | required, max 100 |
+| category | String | max 50 |
 | unitPrice | BigDecimal | >= 0 |
 | stockQuantity | Integer | >= 0 |
 | reorderLevel | Integer | >= 0 |
 | createdAt | LocalDateTime | |
 | updatedAt | LocalDateTime | |
 
-### Sale
+### Sales
 | Field | Type | Notes |
 |-------|------|-------|
 | id | Long | PK |
@@ -67,6 +146,16 @@ BizFlow provides a central dashboard and data-management workspace. Users update
 | saleDate | LocalDateTime | |
 | status | String | COMPLETED |
 
+### Expenses
+| Field | Type | Notes |
+|-------|------|-------|
+| id | Long | PK |
+| category | String | required |
+| description | String | optional |
+| amount | BigDecimal | > 0 |
+| expenseDate | LocalDateTime | default now |
+| createdAt | LocalDateTime | |
+
 ### ActivityLog
 | Field | Type | Notes |
 |-------|------|-------|
@@ -76,23 +165,22 @@ BizFlow provides a central dashboard and data-management workspace. Users update
 | username | String | "Demo User" |
 | createdAt | LocalDateTime | |
 
-**Expenses note:** The MVP does not have a full expense module. Net profit is calculated as `Revenue − Expenses`, where seeded expenses = 40% of revenue (clearly labelled as simplified in `DashboardService`). A dedicated expense entity is future scope.
-
 ---
 
 ## Prerequisites
 
 - Java 17+
-- Maven 3.9+ (or use the bundled Maven path in instructions)
+- Maven 3.9+
 - Node.js 18+
+- PostgreSQL 15+ (or Docker)
 - Git
-- (Optional) PostgreSQL 15+ for production-style run
 
 ---
 
 ## Backend Setup
 
-### 1. Get the code
-```powershell
-git clone <your-repo-url>
-cd bizflow/backend
+### Option A — Local PostgreSQL + Maven
+
+1. **Create database** (via pgAdmin or psql):
+```sql
+CREATE DATABASE bizflow;

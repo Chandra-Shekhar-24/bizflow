@@ -2,11 +2,13 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { isLoggedIn } from "./services/auth";
 import AppLayout from "./layouts/AppLayout";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import Inventory from "./pages/Inventory";
 import Sales from "./pages/Sales";
 import Workspace from "./pages/Workspace";
 import Activity from "./pages/Activity";
+import Expenses from "./pages/Expenses";
 
 function RequireAuth({ children }) {
   return isLoggedIn() ? children : <Navigate to="/login" replace />;
@@ -16,6 +18,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
       <Route
         path="/"
         element={
@@ -28,6 +31,7 @@ export default function App() {
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="inventory" element={<Inventory />} />
         <Route path="sales" element={<Sales />} />
+        <Route path="expenses" element={<Expenses />} />
         <Route path="workspace" element={<Workspace />} />
         <Route path="activity" element={<Activity />} />
       </Route>

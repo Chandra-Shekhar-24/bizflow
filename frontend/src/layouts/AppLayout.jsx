@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   Package,
   ShoppingCart,
+  Receipt,
   Table2,
   History,
   LogOut,
@@ -13,6 +14,7 @@ const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/inventory", label: "Inventory", icon: Package },
   { to: "/sales", label: "Sales", icon: ShoppingCart },
+  { to: "/expenses", label: "Expenses", icon: Receipt },
   { to: "/workspace", label: "Workspace", icon: Table2 },
   { to: "/activity", label: "Activity", icon: History },
 ];
@@ -21,6 +23,7 @@ const TITLES = {
   "/dashboard": "Dashboard",
   "/inventory": "Inventory",
   "/sales": "Sales",
+  "/expenses": "Expenses",
   "/workspace": "Data Workspace",
   "/activity": "Activity Log",
 };
@@ -63,7 +66,7 @@ export default function AppLayout() {
         <header className="topbar">
           <h1>{title}</h1>
           <div className="topbar-user">
-            <span>{user?.username || "Demo User"}</span>
+            <span>{user?.username || "User"}</span>
             <button className="btn btn-sm" onClick={handleLogout}>
               <LogOut size={14} /> Logout
             </button>

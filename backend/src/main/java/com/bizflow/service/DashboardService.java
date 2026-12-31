@@ -1,7 +1,9 @@
 package com.bizflow.service;
 
+import com.bizflow.entity.Expense;
 import com.bizflow.entity.Product;
 import com.bizflow.entity.Sale;
+import com.bizflow.repository.ExpenseRepository;
 import com.bizflow.repository.ProductRepository;
 import com.bizflow.repository.SaleRepository;
 import org.springframework.stereotype.Service;
@@ -17,25 +19,31 @@ public class DashboardService {
 
     private final ProductRepository productRepository;
     private final SaleRepository saleRepository;
+    private final ExpenseRepository expenseRepository;
 
-    // Simplified demo assumption: expenses = 40% of revenue
-    private static final BigDecimal EXPENSE_RATIO = new BigDecimal("0.40");
-
-    public DashboardService(ProductRepository productRepository, SaleRepository saleRepository) {
+    public DashboardService(ProductRepository productRepository,
+                            SaleRepository saleRepository,
+                            ExpenseRepository expenseRepository) {
         this.productRepository = productRepository;
         this.saleRepository = saleRepository;
+        this.expenseRepository = expenseRepository;
     }
 
     public Map<String, Object> summary() {
         List<Sale> sales = saleRepository.findAll();
         List<Product> products = productRepository.findAll();
+        List<Expense> expenses = expenseRepository.findAll();
 
         BigDecimal revenue = sales.stream()
                 .map(Sale::getTotalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal expenses = revenue.multiply(EXPENSE_RATIO).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal profit = revenue.subtract(expenses).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal totalExpenses = expenses.stream()
+                .map(Expense::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+
+        BigDecimal profit = revenue.subtract(totalExpenses).setScale(2, RoundingMode.HALF_UP);
 
         long lowStock = products.stream()
                 .filter(p -> p.getStockQuantity() <= p.getReorderLevel())
@@ -43,7 +51,7 @@ public class DashboardService {
 
         Map<String, Object> m = new HashMap<>();
         m.put("totalRevenue", revenue);
-        m.put("totalExpenses", expenses);
+        m.put("totalExpenses", totalExpenses);
         m.put("netProfit", profit);
         m.put("totalProducts", products.size());
         m.put("lowStockItems", lowStock);
@@ -94,5 +102,31 @@ public class DashboardService {
                     return row;
                 })
                 .toList();
+    }
+
+    public List<Map<String, Object>> monthlyExpenses() {
+        List<Expense> expenses = expenseRepository.findAll();
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM");
+
+        Map<String, BigDecimal> byMonth = new TreeMap<>();
+        for (int i = 5; i >= 0; i--) {
+            String key = LocalDateTime.now().minusMonths(i).format(fmt);
+            byMonth.put(key, BigDecimal.ZERO);
+        }
+        for (Expense e : expenses) {
+            String key = e.getExpenseDate().format(fmt);
+            if (byMonth.containsKey(key)) {
+                byMonth.put(key, byMonth.get(key).add(e.getAmount()));
+            }
+        }
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Map.Entry<String, BigDecimal> e : byMonth.entrySet()) {
+            Map<String, Object> row = new HashMap<>();
+            row.put("month", e.getKey());
+            row.put("expenses", e.getValue());
+            result.add(row);
+        }
+        return result;
     }
 }

@@ -28,6 +28,11 @@ public class DashboardController {
         return dashboardService.monthlyRevenue();
     }
 
+    @GetMapping("/monthly-expenses")
+    public List<Map<String, Object>> monthlyExpenses() {
+        return dashboardService.monthlyExpenses();
+    }
+
     @GetMapping("/top-products")
     public List<Map<String, Object>> topProducts() {
         return dashboardService.topProducts();
