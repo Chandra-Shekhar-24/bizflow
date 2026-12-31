@@ -73,6 +73,12 @@ export default function Login() {
             Register
           </Link>
         </div>
+
+        <div style={{ textAlign: "center", marginTop: 8, fontSize: 13 }}>
+          <Link to="/register-shop" style={{ color: "#2563eb", fontWeight: 600 }}>
+            Register your shop →
+          </Link>
+        </div>
       </form>
     </div>
   );

@@ -3,6 +3,8 @@ import { isLoggedIn } from "./services/auth";
 import AppLayout from "./layouts/AppLayout";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import RegisterShop from "./pages/RegisterShop";
+import VerifyOtp from "./pages/VerifyOtp";
 import Dashboard from "./pages/Dashboard";
 import Inventory from "./pages/Inventory";
 import Sales from "./pages/Sales";
@@ -19,6 +21,8 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/register-shop" element={<RegisterShop />} />
+      <Route path="/verify-otp" element={<VerifyOtp />} />
       <Route
         path="/"
         element={
