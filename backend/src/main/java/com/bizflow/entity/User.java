@@ -26,6 +26,9 @@ public class User {
     @Column(nullable = false)
     private Boolean enabled = true;
 
+    @Column(name = "shop_id")
+    private Long shopId;
+
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
@@ -48,6 +51,8 @@ public class User {
     public void setRole(String role) { this.role = role; }
     public Boolean getEnabled() { return enabled; }
     public void setEnabled(Boolean enabled) { this.enabled = enabled; }
+    public Long getShopId() { return shopId; }
+    public void setShopId(Long shopId) { this.shopId = shopId; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }
