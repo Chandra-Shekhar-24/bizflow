@@ -28,6 +28,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
       SERVER_PORT: 8080
+      MAIL_HOST: mailhog
+      MAIL_PORT: 1025
     ports:
       - "8080:8080"
 
@@ -42,8 +44,17 @@ services:
       - "5173:5173"
     depends_on:
       - backend
+      - mailhog
     environment:
       VITE_API_BASE_URL: http://localhost:8080/api
+
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: bizflow-mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 
 volumes:
   bizflow_pgdata:
