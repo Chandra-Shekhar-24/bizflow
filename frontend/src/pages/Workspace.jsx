@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { Save, RotateCcw } from "lucide-react";
 import api from "../services/api";
+import TableSkeleton from "../components/TableSkeleton";
 import { formatINR } from "../utils/format";
 
 export default function Workspace() {
@@ -136,7 +137,7 @@ export default function Workspace() {
     toast("Changes discarded");
   }
 
-  if (loading) return <div className="loading">Loading workspace...</div>;
+  if (loading) return <TableSkeleton rows={5} cols={8} />;
 
   return (
     <div>
@@ -278,7 +279,7 @@ export default function Workspace() {
         }}
       >
         Tip: Edit Unit Price, Stock, or Reorder Level inline. Yellow cells =
-        unsaved changes. Red cells = invalid values. Stock Value = Unit Price ×
+        unsaved changes. Red cells = invalid values. Stock Value = Unit Price Ã—
         Stock (calculated automatically).
       </div>
     </div>

@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import { Plus, Pencil, Trash2, Search } from "lucide-react";
 import api from "../services/api";
 import { formatINR } from "../utils/format";
+import TableSkeleton from "../components/TableSkeleton";
 
 const EMPTY = {
   name: "",
@@ -22,8 +23,10 @@ export default function Inventory() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
+  const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     load();
@@ -61,6 +64,7 @@ export default function Inventory() {
     setEditing(null);
     setForm(EMPTY);
     setErrors({});
+    setFieldErrors({});
     setModalOpen(true);
   }
 
@@ -74,6 +78,7 @@ export default function Inventory() {
       reorderLevel: String(p.reorderLevel),
     });
     setErrors({});
+    setFieldErrors({});
     setModalOpen(true);
   }
 
@@ -93,6 +98,7 @@ export default function Inventory() {
   async function save() {
     if (!validate()) return;
     setSaving(true);
+    setFieldErrors({});
     const payload = {
       name: form.name.trim(),
       category: form.category.trim(),
@@ -111,7 +117,12 @@ export default function Inventory() {
       setModalOpen(false);
       load();
     } catch (err) {
-      toast.error(err.message);
+      if (err.fieldErrors) {
+        setFieldErrors(err.fieldErrors);
+        toast.error(err.message || "Validation failed");
+      } else {
+        toast.error(err.message);
+      }
     } finally {
       setSaving(false);
     }
@@ -119,17 +130,22 @@ export default function Inventory() {
 
   async function remove() {
     if (!confirmDelete) return;
+    setDeleteError("");
     try {
       await api.delete(`/products/${confirmDelete.id}`);
       toast.success("Product deleted");
       setConfirmDelete(null);
       load();
     } catch (err) {
-      toast.error(err.message);
+      const msg = err.message || "Failed to delete product";
+      setDeleteError(msg);
+      toast.error(msg);
     }
   }
 
-  if (loading) return <div className="loading">Loading inventory...</div>;
+  if (loading) return <TableSkeleton rows={5} cols={8} />;
+
+  const getFieldError = (field) => fieldErrors[field] || errors[field];
 
   return (
     <div>
@@ -162,9 +178,7 @@ export default function Inventory() {
             >
               <option value="all">All Categories</option>
               {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
+                <option key={c} value={c}>{c}</option>
               ))}
             </select>
             <select
@@ -182,10 +196,10 @@ export default function Inventory() {
           </button>
         </div>
 
-        <div className="table-wrap">
-          {filtered.length === 0 ? (
-            <div className="empty">No products match your filters</div>
-          ) : (
+        {filtered.length === 0 ? (
+          <div className="empty">No products match your filters</div>
+        ) : (
+          <div className="table-wrap">
             <table>
               <thead>
                 <tr>
@@ -222,12 +236,14 @@ export default function Inventory() {
                           <button
                             className="btn btn-sm"
                             onClick={() => openEdit(p)}
+                            aria-label={`Edit ${p.name}`}
                           >
                             <Pencil size={13} /> Edit
                           </button>
                           <button
                             className="btn btn-sm btn-danger"
                             onClick={() => setConfirmDelete(p)}
+                            aria-label={`Delete ${p.name}`}
                           >
                             <Trash2 size={13} /> Delete
                           </button>
@@ -238,8 +254,8 @@ export default function Inventory() {
                 })}
               </tbody>
             </table>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {modalOpen && (
@@ -247,7 +263,7 @@ export default function Inventory() {
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>{editing ? "Edit Product" : "Add Product"}</h3>
-              <button className="icon-btn" onClick={() => setModalOpen(false)}>
+              <button className="icon-btn" onClick={() => setModalOpen(false)} aria-label="Close modal">
                 ✕
               </button>
             </div>
@@ -256,75 +272,63 @@ export default function Inventory() {
                 <div className="form-field full">
                   <label>Product Name</label>
                   <input
-                    className={"input" + (errors.name ? " error" : "")}
+                    className={"input" + (getFieldError("name") ? " error" : "")}
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                   />
-                  {errors.name && <div className="form-error">{errors.name}</div>}
+                  {getFieldError("name") && (
+                    <div className="form-error">{getFieldError("name")}</div>
+                  )}
                 </div>
                 <div className="form-field">
                   <label>Category</label>
                   <input
                     className="input"
                     value={form.category}
-                    onChange={(e) =>
-                      setForm({ ...form, category: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, category: e.target.value })}
                   />
                 </div>
                 <div className="form-field">
                   <label>Unit Price (INR)</label>
                   <input
                     type="number"
-                    className={"input" + (errors.unitPrice ? " error" : "")}
+                    className={"input" + (getFieldError("unitPrice") ? " error" : "")}
                     value={form.unitPrice}
-                    onChange={(e) =>
-                      setForm({ ...form, unitPrice: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, unitPrice: e.target.value })}
                   />
-                  {errors.unitPrice && (
-                    <div className="form-error">{errors.unitPrice}</div>
+                  {getFieldError("unitPrice") && (
+                    <div className="form-error">{getFieldError("unitPrice")}</div>
                   )}
                 </div>
                 <div className="form-field">
                   <label>Stock Quantity</label>
                   <input
                     type="number"
-                    className={"input" + (errors.stockQuantity ? " error" : "")}
+                    className={"input" + (getFieldError("stockQuantity") ? " error" : "")}
                     value={form.stockQuantity}
-                    onChange={(e) =>
-                      setForm({ ...form, stockQuantity: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, stockQuantity: e.target.value })}
                   />
-                  {errors.stockQuantity && (
-                    <div className="form-error">{errors.stockQuantity}</div>
+                  {getFieldError("stockQuantity") && (
+                    <div className="form-error">{getFieldError("stockQuantity")}</div>
                   )}
                 </div>
                 <div className="form-field">
                   <label>Reorder Level</label>
                   <input
                     type="number"
-                    className={"input" + (errors.reorderLevel ? " error" : "")}
+                    className={"input" + (getFieldError("reorderLevel") ? " error" : "")}
                     value={form.reorderLevel}
-                    onChange={(e) =>
-                      setForm({ ...form, reorderLevel: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, reorderLevel: e.target.value })}
                   />
-                  {errors.reorderLevel && (
-                    <div className="form-error">{errors.reorderLevel}</div>
+                  {getFieldError("reorderLevel") && (
+                    <div className="form-error">{getFieldError("reorderLevel")}</div>
                   )}
                 </div>
               </div>
             </div>
             <div className="modal-footer">
-              <button className="btn" onClick={() => setModalOpen(false)}>
-                Cancel
-              </button>
-              <button
-                className="btn btn-primary"
-                onClick={save}
-                disabled={saving}
-              >
+              <button className="btn" onClick={() => setModalOpen(false)}>Cancel</button>
+              <button className="btn btn-primary" onClick={save} disabled={saving}>
                 {saving ? "Saving..." : "Save"}
               </button>
             </div>
@@ -340,23 +344,24 @@ export default function Inventory() {
               <button
                 className="icon-btn"
                 onClick={() => setConfirmDelete(null)}
+                aria-label="Close delete confirmation"
               >
                 ✕
               </button>
             </div>
             <div className="modal-body">
               <p>
-                Are you sure you want to delete{" "}
-                <b>{confirmDelete.name}</b>? This action cannot be undone.
+                Are you sure you want to delete <b>{confirmDelete.name}</b>? This action cannot be undone.
               </p>
+              {deleteError && (
+                <div style={{ color: "#dc2626", marginTop: 12, padding: "8px 12px", background: "#fee2e2", borderRadius: 6, fontSize: 13 }}>
+                  {deleteError}
+                </div>
+              )}
             </div>
             <div className="modal-footer">
-              <button className="btn" onClick={() => setConfirmDelete(null)}>
-                Cancel
-              </button>
-              <button className="btn btn-danger" onClick={remove}>
-                Delete
-              </button>
+              <button className="btn" onClick={() => setConfirmDelete(null)}>Cancel</button>
+              <button className="btn btn-danger" onClick={remove}>Delete</button>
             </div>
           </div>
         </div>

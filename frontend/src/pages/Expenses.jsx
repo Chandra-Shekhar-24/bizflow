@@ -3,18 +3,30 @@ import toast from "react-hot-toast";
 import { Plus, Pencil, Trash2, Search } from "lucide-react";
 import api from "../services/api";
 import { formatINR, formatDate } from "../utils/format";
+import TableSkeleton from "../components/TableSkeleton";
 
-const EMPTY = { category: "", description: "", amount: "" };
+const EMPTY = { category: "", description: "", amount: "", expenseDate: "" };
+
+function toLocalInput(dt) {
+  if (!dt) return "";
+  const d = new Date(dt);
+  if (isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 export default function Expenses() {
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
+  const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
 
@@ -48,9 +60,20 @@ export default function Expenses() {
       )
         return false;
       if (category !== "all" && e.category !== category) return false;
+      if (fromDate) {
+        const from = new Date(fromDate);
+        const d = new Date(e.expenseDate);
+        if (d < from) return false;
+      }
+      if (toDate) {
+        const to = new Date(toDate);
+        to.setHours(23, 59, 59, 999);
+        const d = new Date(e.expenseDate);
+        if (d > to) return false;
+      }
       return true;
     });
-  }, [expenses, search, category]);
+  }, [expenses, search, category, fromDate, toDate]);
 
   const totalFiltered = useMemo(
     () => filtered.reduce((sum, e) => sum + Number(e.amount || 0), 0),
@@ -59,8 +82,9 @@ export default function Expenses() {
 
   function openAdd() {
     setEditing(null);
-    setForm(EMPTY);
+    setForm({ ...EMPTY, expenseDate: toLocalInput(new Date()) });
     setErrors({});
+    setFieldErrors({});
     setModalOpen(true);
   }
 
@@ -70,8 +94,10 @@ export default function Expenses() {
       category: e.category || "",
       description: e.description || "",
       amount: String(e.amount),
+      expenseDate: toLocalInput(e.expenseDate),
     });
     setErrors({});
+    setFieldErrors({});
     setModalOpen(true);
   }
 
@@ -87,10 +113,12 @@ export default function Expenses() {
   async function save() {
     if (!validate()) return;
     setSaving(true);
+    setFieldErrors({});
     const payload = {
       category: form.category.trim(),
       description: form.description.trim() || null,
       amount: Number(form.amount),
+      expenseDate: form.expenseDate ? new Date(form.expenseDate).toISOString().slice(0, 19) : null,
     };
     try {
       if (editing) {
@@ -103,7 +131,12 @@ export default function Expenses() {
       setModalOpen(false);
       load();
     } catch (err) {
-      toast.error(err.message);
+      if (err.fieldErrors) {
+        setFieldErrors(err.fieldErrors);
+        toast.error(err.message || "Validation failed");
+      } else {
+        toast.error(err.message);
+      }
     } finally {
       setSaving(false);
     }
@@ -121,7 +154,9 @@ export default function Expenses() {
     }
   }
 
-  if (loading) return <div className="loading">Loading expenses...</div>;
+  if (loading) return <TableSkeleton rows={5} cols={6} />;
+
+  const getFieldError = (field) => fieldErrors[field] || errors[field];
 
   return (
     <div>
@@ -159,6 +194,22 @@ export default function Expenses() {
                 </option>
               ))}
             </select>
+            <input
+              type="date"
+              className="input"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              title="From date"
+              style={{ width: 150 }}
+            />
+            <input
+              type="date"
+              className="input"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              title="To date"
+              style={{ width: 150 }}
+            />
             <span className="badge badge-gray">
               Total: {formatINR(totalFiltered)}
             </span>
@@ -168,10 +219,10 @@ export default function Expenses() {
           </button>
         </div>
 
-        <div className="table-wrap">
-          {filtered.length === 0 ? (
-            <div className="empty">No expenses match your filters</div>
-          ) : (
+        {filtered.length === 0 ? (
+          <div className="empty">No expenses match your filters</div>
+        ) : (
+          <div className="table-wrap">
             <table>
               <thead>
                 <tr>
@@ -200,12 +251,14 @@ export default function Expenses() {
                         <button
                           className="btn btn-sm"
                           onClick={() => openEdit(e)}
+                          aria-label={`Edit expense ${e.category}`}
                         >
                           <Pencil size={13} /> Edit
                         </button>
                         <button
                           className="btn btn-sm btn-danger"
                           onClick={() => setConfirmDelete(e)}
+                          aria-label={`Delete expense ${e.category}`}
                         >
                           <Trash2 size={13} /> Delete
                         </button>
@@ -215,8 +268,8 @@ export default function Expenses() {
                 ))}
               </tbody>
             </table>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {modalOpen && (
@@ -224,7 +277,7 @@ export default function Expenses() {
           <div className="modal" onClick={(ev) => ev.stopPropagation()}>
             <div className="modal-header">
               <h3>{editing ? "Edit Expense" : "Add Expense"}</h3>
-              <button className="icon-btn" onClick={() => setModalOpen(false)}>
+              <button className="icon-btn" onClick={() => setModalOpen(false)} aria-label="Close modal">
                 ✕
               </button>
             </div>
@@ -233,15 +286,15 @@ export default function Expenses() {
                 <div className="form-field full">
                   <label>Category</label>
                   <input
-                    className={"input" + (errors.category ? " error" : "")}
+                    className={"input" + (getFieldError("category") ? " error" : "")}
                     value={form.category}
                     onChange={(ev) =>
                       setForm({ ...form, category: ev.target.value })
                     }
                     placeholder="Rent, Utilities, Packaging..."
                   />
-                  {errors.category && (
-                    <div className="form-error">{errors.category}</div>
+                  {getFieldError("category") && (
+                    <div className="form-error">{getFieldError("category")}</div>
                   )}
                 </div>
                 <div className="form-field full">
@@ -255,19 +308,31 @@ export default function Expenses() {
                     placeholder="Optional note"
                   />
                 </div>
-                <div className="form-field full">
+                <div className="form-field">
                   <label>Amount (INR)</label>
                   <input
                     type="number"
-                    className={"input" + (errors.amount ? " error" : "")}
+                    step="0.01"
+                    className={"input" + (getFieldError("amount") ? " error" : "")}
                     value={form.amount}
                     onChange={(ev) =>
                       setForm({ ...form, amount: ev.target.value })
                     }
                   />
-                  {errors.amount && (
-                    <div className="form-error">{errors.amount}</div>
+                  {getFieldError("amount") && (
+                    <div className="form-error">{getFieldError("amount")}</div>
                   )}
+                </div>
+                <div className="form-field">
+                  <label>Expense Date</label>
+                  <input
+                    type="datetime-local"
+                    className="input"
+                    value={form.expenseDate}
+                    onChange={(ev) =>
+                      setForm({ ...form, expenseDate: ev.target.value })
+                    }
+                  />
                 </div>
               </div>
             </div>
@@ -295,6 +360,7 @@ export default function Expenses() {
               <button
                 className="icon-btn"
                 onClick={() => setConfirmDelete(null)}
+                aria-label="Close delete confirmation"
               >
                 ✕
               </button>

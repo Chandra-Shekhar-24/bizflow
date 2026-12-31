@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import { Plus, Search } from "lucide-react";
 import api from "../services/api";
 import { formatINR, formatDateTime } from "../utils/format";
+import TableSkeleton from "../components/TableSkeleton";
 
 export default function Sales() {
   const [sales, setSales] = useState([]);
@@ -95,7 +96,7 @@ export default function Sales() {
     }
   }
 
-  if (loading) return <div className="loading">Loading sales...</div>;
+  if (loading) return <TableSkeleton rows={5} cols={7} />;
 
   return (
     <div>
@@ -127,10 +128,10 @@ export default function Sales() {
           </button>
         </div>
 
-        <div className="table-wrap">
-          {filtered.length === 0 ? (
-            <div className="empty">No sales found</div>
-          ) : (
+        {filtered.length === 0 ? (
+          <div className="empty">No sales found</div>
+        ) : (
+          <div className="table-wrap">
             <table>
               <thead>
                 <tr>
@@ -166,8 +167,8 @@ export default function Sales() {
                   ))}
               </tbody>
             </table>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {modalOpen && (
@@ -175,7 +176,7 @@ export default function Sales() {
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>Record Sale</h3>
-              <button className="icon-btn" onClick={() => setModalOpen(false)}>
+              <button className="icon-btn" onClick={() => setModalOpen(false)} aria-label="Close modal">
                 ✕
               </button>
             </div>

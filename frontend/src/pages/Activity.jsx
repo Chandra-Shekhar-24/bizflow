@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import api from "../services/api";
 import { formatDateTime } from "../utils/format";
+import TableSkeleton from "../components/TableSkeleton";
 
 const ACTION_STYLES = {
   PRODUCT_CREATED: "badge-green",
@@ -9,6 +10,9 @@ const ACTION_STYLES = {
   PRODUCT_DELETED: "badge-red",
   SALE_CREATED: "badge-green",
   INVENTORY_UPDATED: "badge-amber",
+  EXPENSE_CREATED: "badge-green",
+  EXPENSE_UPDATED: "badge-amber",
+  EXPENSE_DELETED: "badge-red",
 };
 
 export default function Activity() {
@@ -31,7 +35,7 @@ export default function Activity() {
     }
   }
 
-  if (loading) return <div className="loading">Loading activity...</div>;
+  if (loading) return <TableSkeleton rows={5} cols={4} />;
 
   return (
     <div className="card">
@@ -39,10 +43,10 @@ export default function Activity() {
         <h2>Activity Log</h2>
         <span className="badge badge-gray">{logs.length} entries</span>
       </div>
-      <div className="table-wrap">
-        {logs.length === 0 ? (
-          <div className="empty">No activity yet</div>
-        ) : (
+      {logs.length === 0 ? (
+        <div className="empty">No activity yet</div>
+      ) : (
+        <div className="table-wrap">
           <table>
             <thead>
               <tr>
@@ -56,12 +60,7 @@ export default function Activity() {
               {logs.map((log) => (
                 <tr key={log.id}>
                   <td>
-                    <span
-                      className={
-                        "badge " +
-                        (ACTION_STYLES[log.action] || "badge-gray")
-                      }
-                    >
+                    <span className={"badge " + (ACTION_STYLES[log.action] || "badge-gray")}>
                       {log.action.replace(/_/g, " ")}
                     </span>
                   </td>
@@ -72,8 +71,8 @@ export default function Activity() {
               ))}
             </tbody>
           </table>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

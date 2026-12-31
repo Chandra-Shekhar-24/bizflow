@@ -46,7 +46,7 @@ export default function AppLayout() {
         <div className="sidebar-brand">
           Biz<span>Flow</span>
         </div>
-        <nav className="sidebar-nav">
+        <nav className="sidebar-nav" aria-label="Main navigation">
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -54,6 +54,7 @@ export default function AppLayout() {
               className={({ isActive }) =>
                 "sidebar-link" + (isActive ? " active" : "")
               }
+              aria-label={label}
             >
               <Icon size={18} />
               <span>{label}</span>
@@ -67,7 +68,11 @@ export default function AppLayout() {
           <h1>{title}</h1>
           <div className="topbar-user">
             <span>{user?.username || "User"}</span>
-            <button className="btn btn-sm" onClick={handleLogout}>
+            <button
+              className="btn btn-sm"
+              onClick={handleLogout}
+              aria-label="Logout"
+            >
               <LogOut size={14} /> Logout
             </button>
           </div>

@@ -1,6 +1,6 @@
-import React from 'react';
+import { Component } from "react";
 
-export default class ErrorBoundary extends React.Component {
+export default class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
     this.state = { hasError: false, error: null };
@@ -11,59 +11,28 @@ export default class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    // eslint-disable-next-line no-console
-    console.error('Uncaught error:', error, info);
+    console.error("ErrorBoundary caught:", error, info);
   }
-
-  handleReload = () => {
-    window.location.reload();
-  };
 
   render() {
     if (this.state.hasError) {
       return (
-        <div
-          role="alert"
-          style={{
-            minHeight: '100vh',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '12px',
-            padding: '24px',
-            textAlign: 'center',
-            fontFamily: 'system-ui, sans-serif',
-          }}
-        >
-          <div style={{ fontSize: '48px' }} aria-hidden="true">
-            ⚠️
+        <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, background: "#f1f5f9" }}>
+          <div className="card" style={{ maxWidth: 480, padding: 32, textAlign: "center" }}>
+            <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Something went wrong</h2>
+            <p style={{ color: "#64748b", marginBottom: 20, fontSize: 14 }}>
+              An unexpected error occurred. Try reloading the page.
+            </p>
+            <p style={{ color: "#dc2626", fontSize: 12, marginBottom: 20, fontFamily: "monospace", background: "#fee2e2", padding: 8, borderRadius: 6 }}>
+              {this.state.error?.message || "Unknown error"}
+            </p>
+            <button className="btn btn-primary" onClick={() => window.location.reload()}>
+              Reload Page
+            </button>
           </div>
-          <h2 style={{ margin: 0 }}>Something went wrong</h2>
-          <p style={{ margin: 0, color: '#666', maxWidth: '420px' }}>
-            An unexpected error occurred while rendering this page. You can
-            try reloading the application.
-          </p>
-          <button
-            type="button"
-            onClick={this.handleReload}
-            style={{
-              marginTop: '8px',
-              padding: '10px 18px',
-              borderRadius: '6px',
-              border: 'none',
-              background: '#2563eb',
-              color: '#fff',
-              cursor: 'pointer',
-              fontSize: '14px',
-            }}
-          >
-            Reload
-          </button>
         </div>
       );
     }
-
     return this.props.children;
   }
 }

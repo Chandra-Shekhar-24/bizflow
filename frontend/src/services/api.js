@@ -1,7 +1,10 @@
 import axios from "axios";
 
+const BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
+
 const api = axios.create({
-  baseURL: "http://localhost:8080/api",
+  baseURL: BASE_URL,
   headers: { "Content-Type": "application/json" },
 });
 
@@ -23,11 +26,12 @@ api.interceptors.response.use(
         window.location.href = "/login";
       }
     }
-    const message =
-      error.response?.data?.message ||
-      error.message ||
-      "Something went wrong";
-    return Promise.reject(new Error(message));
+    const data = error.response?.data || {};
+    const err = new Error(data.message || error.message || "Something went wrong");
+    if (data.fieldErrors) {
+      err.fieldErrors = data.fieldErrors;
+    }
+    return Promise.reject(err);
   }
 );
 

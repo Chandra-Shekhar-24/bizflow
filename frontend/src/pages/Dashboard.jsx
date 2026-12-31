@@ -1,27 +1,39 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import {
+  ResponsiveContainer,
   BarChart,
   Bar,
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
+  CartesianGrid,
+  Legend,
   PieChart,
   Pie,
   Cell,
-  Legend,
 } from "recharts";
 import api from "../services/api";
-import { formatINR } from "../utils/format";
+import { formatINR, formatDateTime } from "../utils/format";
 
 const PIE_COLORS = ["#2563eb", "#16a34a", "#d97706", "#7c3aed", "#dc2626"];
+
+const ACTION_STYLES = {
+  PRODUCT_CREATED: "badge-green",
+  PRODUCT_UPDATED: "badge-amber",
+  PRODUCT_DELETED: "badge-red",
+  SALE_CREATED: "badge-green",
+  INVENTORY_UPDATED: "badge-amber",
+  EXPENSE_CREATED: "badge-green",
+  EXPENSE_UPDATED: "badge-amber",
+  EXPENSE_DELETED: "badge-red",
+};
 
 export default function Dashboard() {
   const [summary, setSummary] = useState(null);
   const [monthly, setMonthly] = useState([]);
   const [topProducts, setTopProducts] = useState([]);
+  const [activity, setActivity] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -31,14 +43,29 @@ export default function Dashboard() {
   async function load() {
     setLoading(true);
     try {
-      const [s, m, t] = await Promise.all([
+      const [s, rev, exp, top, act] = await Promise.all([
         api.get("/dashboard/summary"),
         api.get("/dashboard/monthly-revenue"),
+        api.get("/dashboard/monthly-expenses"),
         api.get("/dashboard/top-products"),
+        api.get("/activity"),
       ]);
+
       setSummary(s.data);
-      setMonthly(m.data);
-      setTopProducts(t.data);
+      setTopProducts(top.data);
+      setActivity(act.data.slice(0, 5));
+
+      const expMap = {};
+      (exp.data || []).forEach((e) => {
+        expMap[e.month] = Number(e.expenses) || 0;
+      });
+
+      const merged = (rev.data || []).map((r) => ({
+        month: r.month,
+        revenue: Number(r.revenue) || 0,
+        expenses: expMap[r.month] || 0,
+      }));
+      setMonthly(merged);
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -62,7 +89,7 @@ export default function Dashboard() {
 
       <div className="card">
         <div className="card-header">
-          <h2>Monthly Revenue (Last 6 Months)</h2>
+          <h2>Monthly Revenue vs Expenses (Last 6 Months)</h2>
         </div>
         <div className="card-body">
           <ResponsiveContainer width="100%" height={300}>
@@ -71,7 +98,9 @@ export default function Dashboard() {
               <XAxis dataKey="month" fontSize={12} />
               <YAxis fontSize={12} />
               <Tooltip formatter={(v) => formatINR(v)} />
-              <Bar dataKey="revenue" fill="#2563eb" radius={[6, 6, 0, 0]} />
+              <Legend />
+              <Bar dataKey="revenue" name="Revenue" fill="#2563eb" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="expenses" name="Expenses" fill="#dc2626" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -111,29 +140,28 @@ export default function Dashboard() {
 
         <div className="card">
           <div className="card-header">
-            <h2>Revenue Breakdown</h2>
+            <h2>Recent Activity</h2>
           </div>
           <div className="card-body">
-            <ResponsiveContainer width="100%" height={280}>
-              <BarChart
-                layout="vertical"
-                data={[
-                  { name: "Revenue", value: Number(summary.totalRevenue) },
-                  { name: "Expenses", value: Number(summary.totalExpenses) },
-                  { name: "Profit", value: Number(summary.netProfit) },
-                ]}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis type="number" fontSize={12} />
-                <YAxis type="category" dataKey="name" fontSize={12} width={80} />
-                <Tooltip formatter={(v) => formatINR(v)} />
-                <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-                  <Cell fill="#2563eb" />
-                  <Cell fill="#dc2626" />
-                  <Cell fill="#16a34a" />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            {activity.length === 0 ? (
+              <div className="empty">No recent activity</div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {activity.map((log) => (
+                  <div key={log.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, paddingBottom: 10, borderBottom: "1px solid #e2e8f0" }}>
+                    <div>
+                      <span className={"badge " + (ACTION_STYLES[log.action] || "badge-gray")} style={{ marginRight: 8 }}>
+                        {log.action.replace(/_/g, " ")}
+                      </span>
+                      <span style={{ fontSize: 13 }}>{log.description}</span>
+                    </div>
+                    <span style={{ fontSize: 12, color: "#64748b", whiteSpace: "nowrap" }}>
+                      {formatDateTime(log.createdAt)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
