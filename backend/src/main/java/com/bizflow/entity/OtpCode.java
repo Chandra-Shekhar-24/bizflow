@@ -23,8 +23,13 @@ public class OtpCode {
     @Column(nullable = false)
     private boolean used = false;
 
-    @Column(name = "created_at", nullable = false, updatable = false, insertable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) createdAt = LocalDateTime.now();
+    }
 
     public OtpCode() {}
 
@@ -50,4 +55,5 @@ public class OtpCode {
     public void setUsed(boolean used) { this.used = used; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }
