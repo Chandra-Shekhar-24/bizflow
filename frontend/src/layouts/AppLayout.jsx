@@ -7,6 +7,7 @@ import {
   Table2,
   History,
   LogOut,
+  Building2,
 } from "lucide-react";
 import { getUser, logout } from "../services/auth";
 
@@ -15,6 +16,7 @@ const NAV = [
   { to: "/inventory", label: "Inventory", icon: Package },
   { to: "/sales", label: "Sales", icon: ShoppingCart },
   { to: "/expenses", label: "Expenses", icon: Receipt },
+{ to: "/units", label: "Units", icon: Building2 },
   { to: "/workspace", label: "Workspace", icon: Table2 },
   { to: "/activity", label: "Activity", icon: History },
 ];

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../services/api";
+import { saveSessionFromAuthResponse } from "../services/auth";
 
 export default function VerifyOtp() {
   const navigate = useNavigate();
@@ -26,14 +27,6 @@ export default function VerifyOtp() {
     return () => clearTimeout(timerRef.current);
   }, [resendCooldown]);
 
-  function persistSession(data) {
-    localStorage.setItem("bizflow_token", data.token);
-    localStorage.setItem(
-      "bizflow_user",
-      JSON.stringify({ username: data.username, role: data.role })
-    );
-  }
-
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
@@ -44,7 +37,7 @@ export default function VerifyOtp() {
     setLoading(true);
     try {
       const res = await api.post("/auth/verify-otp", { email, code });
-      persistSession(res.data);
+      saveSessionFromAuthResponse(res.data);
       toast.success("Shop verified. Welcome to BizFlow!");
       navigate("/dashboard", { replace: true });
     } catch (err) {
@@ -94,7 +87,7 @@ export default function VerifyOtp() {
             maxLength={6}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-            placeholder="••••••"
+            placeholder="â€¢â€¢â€¢â€¢â€¢â€¢"
             style={{ textAlign: "center", fontSize: 20, letterSpacing: 8 }}
             autoFocus
           />

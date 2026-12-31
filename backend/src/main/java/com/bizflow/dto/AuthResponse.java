@@ -5,11 +5,19 @@ public class AuthResponse {
     private String token;
     private String username;
     private String role;
+    private Long shopId;
 
     public AuthResponse(String token, String username, String role) {
         this.token = token;
         this.username = username;
         this.role = role;
+    }
+
+    public AuthResponse(String token, String username, String role, Long shopId) {
+        this.token = token;
+        this.username = username;
+        this.role = role;
+        this.shopId = shopId;
     }
 
     public String getToken() { return token; }
@@ -18,4 +26,6 @@ public class AuthResponse {
     public void setUsername(String username) { this.username = username; }
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
+    public Long getShopId() { return shopId; }
+    public void setShopId(Long shopId) { this.shopId = shopId; }
 }

@@ -11,6 +11,7 @@ import Sales from "./pages/Sales";
 import Workspace from "./pages/Workspace";
 import Activity from "./pages/Activity";
 import Expenses from "./pages/Expenses";
+import Units from "./pages/Units";
 
 function RequireAuth({ children }) {
   return isLoggedIn() ? children : <Navigate to="/login" replace />;
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="expenses" element={<Expenses />} />
         <Route path="workspace" element={<Workspace />} />
         <Route path="activity" element={<Activity />} />
+        <Route path="units" element={<Units />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>

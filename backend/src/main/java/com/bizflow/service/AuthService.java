@@ -73,7 +73,7 @@ public class AuthService {
         user = userRepository.save(user);
 
         String token = jwtService.generateToken(user.getUsername(), user.getRole());
-        return new AuthResponse(token, user.getUsername(), user.getRole());
+        return new AuthResponse(token, user.getUsername(), user.getRole(), user.getShopId());
     }
 
     public AuthResponse login(AuthRequest req) {
@@ -88,7 +88,7 @@ public class AuthService {
         }
 
         String token = jwtService.generateToken(user.getUsername(), user.getRole());
-        return new AuthResponse(token, user.getUsername(), user.getRole());
+        return new AuthResponse(token, user.getUsername(), user.getRole(), user.getShopId());
     }
 
     // ---------- Phase A: shop registration with OTP ----------
@@ -180,7 +180,7 @@ public class AuthService {
         }
 
         String token = jwtService.generateToken(user.getUsername(), user.getRole());
-        return new AuthResponse(token, user.getUsername(), user.getRole());
+        return new AuthResponse(token, user.getUsername(), user.getRole(), user.getShopId());
     }
 
     @Transactional
